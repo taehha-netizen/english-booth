@@ -210,6 +210,7 @@
     bad: () => tone([220, 180], 0.18, 'square'),
     alarm: () => tone([880, 440, 880, 440], 0.15, 'sawtooth'),
     magic: () => tone([784, 988, 1175, 1568, 1976], 0.08, 'triangle'),
+    tick: () => tone([1500], 0.025, 'square'),   // 룰렛 칸 넘어갈 때 '틱'
   };
 
   function shuffle(arr) {

@@ -12,6 +12,7 @@
 | 3 | 🪄 `spell.html` Spell Challenge | 그림 보고 영어 단어 말하기 (음성 인식, Beginner/Advanced) |
 | 4 | 🗝️ `forbidden.html` Forbidden Room | 단서 듣고 물건 찾기 ("Don't touch the ...!") → 위치를 문장으로 말하기 |
 | 5 | 🥤 `final.html` Final Spell | 컵스택 영어 지시문 보여주기·읽어주기 (원어민 부재 시 대체) |
+| 6 | 🎡 `roulette.html` Magic Prize Wheel | 상품 룰렛 (드래곤 알 · 마법 물약 · 복불복 젤리), 확률·남은 수량 설정 |
 
 첫 화면 `index.html`의 **선생님 메뉴**에서 참여 현황(기숙사별 인원 등), 읽어주기 속도, 소리·마이크 점검을 할 수 있습니다.
 
@@ -24,6 +25,9 @@
 1. 태블릿에서 **크롬**으로 접속 (음성 인식은 크롬 + 인터넷 연결 필요)
 2. 처음 🎤를 누르면 마이크 권한 **허용**
 3. 마이크가 안 될 때는 선생님이 **✔ 통과** 버튼으로 진행
+
+### 상품 이미지 넣기
+`assets/prizes/` 폴더에 `dragon-egg.png`, `magic-potion.png`, `random-flavor-jelly.png` 이름으로 넣으면 룰렛과 당첨 화면에 자동으로 나옵니다. (png 대신 jpg를 쓰려면 `roulette.html` 위쪽 `PRIZES`의 `img` 경로만 바꾸세요.)
 
 ### 단어·질문 바꾸기
 각 HTML 파일 위쪽의 목록(`WORDS`, `QUESTIONS`, `SPOTS`, `ITEMS`, `SETS`)만 고치면 됩니다.

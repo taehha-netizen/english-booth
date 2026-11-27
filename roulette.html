@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Prize Wheel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;800&family=IM+Fell+English:ital@0;1&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/common.css">
+<style>
+  /* 룰렛 판: 금테 + 반짝이는 전구 + 가운데 금 단추 */
+  .wheel-area { position: relative; width: min(540px, calc(100vh - 330px), 92vw); min-width: 260px; margin: 14px auto 0; }
+  .wheel-area::before { content: ""; display: block; padding-top: 100%; }       /* 정사각형 (aspect-ratio 대신) */
+  .wheel-spin { position: absolute; top: 0; right: 0; bottom: 0; left: 0; will-change: transform; pointer-events: none; }   /* 돌아간 판의 네모 모서리가 버튼을 덮지 않게 */
+  .wheel-spin svg, .wheel-fixed svg { width: 100%; height: 100%; display: block; }
+  .wheel-fixed { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+  .wheel-glow { filter: drop-shadow(0 20px 40px #000c) drop-shadow(0 0 40px #ffcc5a55); }
+  .bulb { animation: bulb 1s steps(1) infinite; }
+  .bulb.b2 { animation-delay: .5s; }
+  .spinning .bulb { animation-duration: .25s; }
+  @keyframes bulb { 0% { fill: #fff6c2; } 50% { fill: #a8741c; } }
+  .seg-name { font-family: "Cinzel", Georgia, serif; font-weight: 800; }
+
+  /* 위쪽 바늘 */
+  .pointer { position: absolute; left: 50%; top: -14px; width: 64px; margin-left: -32px; z-index: 3; transform-origin: 50% 20%; filter: drop-shadow(0 6px 6px #0009); }
+  .pointer.tick { animation: tick .12s ease-out; }
+  @keyframes tick { 40% { transform: rotate(-14deg); } }
+
+  /* 가운데 SPIN 단추 */
+  .hub { position: absolute; left: 50%; top: 50%; width: 23%; height: 23%; margin: -11.5% 0 0 -11.5%; border-radius: 50%; z-index: 2; padding: 0;
+    font: 900 clamp(.9rem, 2.6vw, 1.5rem) "Cinzel", Georgia, serif; color: #3a2508; letter-spacing: .04em;
+    background: radial-gradient(circle at 35% 30%, #fff6cf, #e9bd52 50%, #9c6d18); border: 4px solid #fff1b5;
+    box-shadow: 0 0 0 5px #5a3d0c, 0 8px 18px #000a, inset 0 2px 0 #fff8; }
+  .hub:disabled { opacity: 1; }
+
+  .spin-row { display: flex; gap: 16px; justify-content: center; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+  .say-hint { font-family: "IM Fell English", Georgia, serif; font-size: 1.3rem; text-shadow: 0 2px 6px #000; margin: 0; }
+
+  /* 당첨 결과 */
+  .result { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: radial-gradient(circle, #1a0c02aa, #0a0501ee); }
+  .result[hidden] { display: none; }
+  .prize-card { width: min(560px, 100%); text-align: center; }
+  .prize-img { width: min(260px, 60vw); height: min(260px, 60vw); margin: 6px auto 10px; border-radius: 22px; display: flex; align-items: center; justify-content: center;
+    background: #fffaf0; border: 5px solid #fff; box-shadow: 0 6px 0 #c9a565, 0 14px 24px #0005; overflow: hidden; }
+  .prize-img img { width: 100%; height: 100%; object-fit: contain; }
+  .prize-img.empty { flex-direction: column; gap: 6px; border: 4px dashed #b8862a; background: #fff6dc; color: #8a6a40; font-size: 1rem; line-height: 1.4; padding: 14px; }
+  .prize-img.empty .path { font-size: .75rem; opacity: .8; word-break: break-all; max-width: 100%; text-align: center; }
+  .prize-name { font-family: "Cinzel Decorative", Georgia, serif; font-weight: 900; font-size: 2.6rem; margin: 0; color: var(--ink); line-height: 1.1; }
+  .prize-ko { font-size: 1.2rem; color: var(--ink-soft); margin: 4px 0 0; }
+  .got { font-family: "IM Fell English", Georgia, serif; font-size: 1.6rem; margin: 0 0 4px; color: var(--ink); }
+
+  /* 선생님 메뉴 */
+  details.teacher-menu { margin: 30px auto 30px; max-width: 900px; text-align: left; }
+  details.teacher-menu summary { cursor: pointer; font: 800 1rem "Cinzel", Georgia, serif; padding: 4px 0 10px; color: var(--gold-1); }
+  .ptable { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  .ptable th, .ptable td { padding: 8px 6px; border-bottom: 1px solid #d9a93a33; text-align: center; }
+  .ptable th:first-child, .ptable td:first-child { text-align: left; }
+  .ptable input { width: 72px; font: inherit; text-align: center; background: #171b3c; color: var(--text); border: 1px solid var(--gold-2); border-radius: 8px; padding: 4px; }
+  .ptable .pct { font-variant-numeric: tabular-nums; color: var(--gold-1); }
+  .note { font-size: .85rem; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+  .note code { color: var(--gold-1); }
+  @media (max-width: 640px) { .prize-name { font-size: 1.8rem; } .ptable input { width: 54px; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>🎡 Magic Prize Wheel</h1>
+  <div class="tools">
+    <a class="btn btn-small" href="index.html">🏠 처음으로</a>
+    <button class="btn-small" onclick="Magic.toggleFullscreen()">⛶ 전체화면</button>
+  </div>
+</div>
+
+<main class="wrap center" id="app">
+  <h2 class="title" style="font-size:2.3rem;margin:0">Magic Prize Wheel</h2>
+  <p class="say-hint">“Spin the wheel, please!”</p>
+
+  <div class="wheel-area" id="wheelArea">
+    <svg class="pointer" id="pointer" viewBox="0 0 64 80" aria-hidden="true">
+      <defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#8a6416"/><stop offset=".45" stop-color="#fff1b5"/><stop offset="1" stop-color="#b8862a"/></linearGradient></defs>
+      <path d="M8 6 H56 L32 76 Z" fill="url(#pg)" stroke="#5a3d0c" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="32" cy="20" r="8" fill="#c8261c" stroke="#5a0a06" stroke-width="2"/>
+      <circle cx="29" cy="17" r="2.5" fill="#fff" opacity=".7"/>
+    </svg>
+    <div class="wheel-spin wheel-glow" id="wheelSpin"></div>
+    <div class="wheel-fixed" id="wheelFixed"></div>
+    <button class="hub" id="hub" aria-label="룰렛 돌리기">SPIN</button>
+  </div>
+
+  <div class="spin-row">
+    <button class="btn-magic" id="spinBtn">🎡 Spin the wheel!</button>
+    <button class="speak-btn" id="mic" aria-label="영어로 말해서 돌리기" style="width:64px;height:64px">🎤</button>
+  </div>
+  <div class="heard" id="heard"><span class="ko">버튼을 누르거나, 🎤를 누르고 “Spin the wheel, please!” 라고 말해 보세요.</span></div>
+
+  <details class="teacher-menu card">
+    <summary>👩‍🏫 선생님 메뉴 (당첨 확률 · 남은 수량 · 지급 현황)</summary>
+    <table class="ptable">
+      <thead><tr><th>상품</th><th>확률 비율</th><th>당첨 확률</th><th>남은 수량</th><th>지급</th></tr></thead>
+      <tbody id="ptbody"></tbody>
+    </table>
+    <div class="row" style="justify-content:flex-start;margin-top:12px">
+      <button class="btn-small" id="resetCount">🗑 지급 현황 초기화</button>
+      <span class="ko" id="resetMsg"></span>
+    </div>
+    <p class="note">
+      · <b>확률 비율</b>: 숫자가 클수록 잘 나와요. 예) 드래곤 알 1, 물약 3, 젤리 6 → 10%·30%·60%<br>
+      · <b>남은 수량</b>: 비워 두면 무제한. 0이 되면 그 상품은 더 이상 나오지 않아요.<br>
+      · <b>상품 이미지</b>: <code>assets/prizes/</code> 폴더에 <code>dragon-egg.png</code>, <code>magic-potion.png</code>, <code>random-flavor-jelly.png</code> 이름으로 넣으면 룰렛과 당첨 화면에 자동으로 나와요.
+    </p>
+  </details>
+</main>
+
+<div class="result" id="result" hidden>
+  <div class="prize-card pop">
+    <div class="parchment">
+      <p class="got">✨ Congratulations! You got ✨</p>
+      <div class="prize-img" id="prizeImg"></div>
+      <h2 class="prize-name" id="prizeName"></h2>
+      <p class="prize-ko" id="prizeKo"></p>
+      <div class="seal">W</div>
+    </div>
+    <button class="btn-magic" id="nextBtn" style="margin-top:34px">🎡 Next Student</button>
+  </div>
+</div>
+
+<script src="assets/common.js"></script>
+<script>
+// ---------- 상품 (이미지는 assets/prizes/ 폴더에 같은 이름으로 넣으면 자동 표시) ----------
+const PRIZES = [
+  { id: 'egg', en: 'Dragon Egg', lines: ['Dragon', 'Egg'], ko: '드래곤 알', say: 'a dragon egg',
+    img: 'assets/prizes/dragon-egg.png', colors: ['#ffd27a', '#e0661b', '#6e2405'] },
+  { id: 'potion', en: 'Magic Potion', lines: ['Magic', 'Potion'], ko: '마법 물약', say: 'a magic potion',
+    img: 'assets/prizes/magic-potion.png', colors: ['#d2b6ff', '#7a4ad8', '#2e1468'] },
+  { id: 'jelly', en: 'Random Flavor Jelly', lines: ['Random', 'Flavor Jelly'], ko: '복불복 젤리', say: 'random flavor jelly',
+    img: 'assets/prizes/random-flavor-jelly.png', colors: ['#ffc2dc', '#e04b8f', '#76123f'] },
+];
+const SEGS = [0, 1, 2, 0, 1, 2];          // 판 위의 칸 순서 (상품 번호). 칸 크기는 모두 같고 당첨은 확률 비율로 정함
+const STEP = 360 / SEGS.length;
+const R = 230;
+
+// ---------- 선생님 설정 (이 기기에 저장) ----------
+const KEY = 'hogwarts-roulette-v1';
+let conf = { weight: { egg: 1, potion: 1, jelly: 1 }, stock: { egg: '', potion: '', jelly: '' } };
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) conf = Object.assign(conf, saved); } catch (e) {}
+function saveConf() { try { localStorage.setItem(KEY, JSON.stringify(conf)); } catch (e) {} }
+
+function available(p) {
+  const st = conf.stock[p.id];
+  return (+conf.weight[p.id] || 0) > 0 && (st === '' || st === null || +st > 0);
+}
+function chances() {
+  const total = PRIZES.reduce((a, p) => a + (available(p) ? +conf.weight[p.id] : 0), 0);
+  return PRIZES.map(p => (total && available(p) ? +conf.weight[p.id] / total : 0));
+}
+function pickPrize() {
+  const ch = chances();
+  let r = Math.random(), acc = 0;
+  for (let i = 0; i < ch.length; i++) { acc += ch[i]; if (ch[i] > 0 && r < acc) return i; }
+  const last = ch.map((c, i) => (c > 0 ? i : -1)).filter(i => i >= 0).pop();
+  return last === undefined ? -1 : last;
+}
+
+// ---------- 상품 이미지 미리 불러오기 (없으면 빈 자리) ----------
+PRIZES.forEach(p => {
+  p.loaded = false;
+  if (!p.img) return;
+  const im = new Image();
+  im.onload = () => { p.loaded = true; drawWheel(); };
+  im.src = p.img;
+});
+
+// ---------- 룰렛 그리기 (SVG) ----------
+function polar(r, deg) { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; }
+function drawWheel() {
+  const defs = PRIZES.map(p => `
+    <radialGradient id="seg-${p.id}" cx="0" cy="0" r="${R}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="${p.colors[0]}"/><stop offset=".55" stop-color="${p.colors[1]}"/><stop offset="1" stop-color="${p.colors[2]}"/>
+    </radialGradient>`).join('');
+  const segs = SEGS.map((pi, i) => {
+    const p = PRIZES[pi], a0 = i * STEP - STEP / 2, a1 = a0 + STEP;
+    const [x0, y0] = polar(R, a0), [x1, y1] = polar(R, a1);
+    const mid = i * STEP;
+    const label = p.lines.map((ln, k) =>
+      `<text class="seg-name" x="0" y="${-R * 0.73 + k * 26}" text-anchor="middle" font-size="${ln.length > 8 ? 19 : 23}" fill="#fffaf0" stroke="#0007" stroke-width="3" paint-order="stroke">${ln}</text>`).join('');
+    const pic = p.loaded
+      ? `<image href="${p.img}" x="-38" y="${-R * 0.5}" width="76" height="76" preserveAspectRatio="xMidYMid meet"/>`
+      : `<circle cx="0" cy="${-R * 0.5 + 38}" r="30" fill="#ffffff22" stroke="#ffffff66" stroke-width="2" stroke-dasharray="6 5"/>`;
+    return `<path d="M0 0 L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z" fill="url(#seg-${p.id})" stroke="#f5d77a" stroke-width="3"/>
+      <g transform="rotate(${mid})">${label}${pic}</g>`;
+  }).join('');
+  document.getElementById('wheelSpin').innerHTML = `
+    <svg viewBox="-260 -260 520 520" role="img" aria-label="상품 룰렛: 드래곤 알, 마법 물약, 복불복 젤리">
+      <defs>${defs}
+        <linearGradient id="rimG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b5"/><stop offset=".35" stop-color="#b8862a"/><stop offset=".6" stop-color="#f5d77a"/><stop offset="1" stop-color="#6e4f22"/></linearGradient>
+      </defs>
+      <circle r="256" fill="url(#rimG)"/>
+      <circle r="${R + 4}" fill="#3a2508"/>
+      ${segs}
+    </svg>`;
+  // 바깥 전구는 돌지 않음
+  const bulbs = Array.from({ length: 24 }, (_, i) => {
+    const [x, y] = polar(244, i * 15);
+    return `<circle class="bulb ${i % 2 ? 'b2' : ''}" cx="${x}" cy="${y}" r="6" fill="#fff6c2" stroke="#5a3d0c" stroke-width="1.5"/>`;
+  }).join('');
+  document.getElementById('wheelFixed').innerHTML = `<svg viewBox="-260 -260 520 520" aria-hidden="true">${bulbs}</svg>`;
+}
+
+// ---------- 돌리기 ----------
+let angle = 0, spinning = false;
+const area = document.getElementById('wheelArea');
+const spinEl = document.getElementById('wheelSpin');
+const pointer = document.getElementById('pointer');
+function setAngle(a) { spinEl.style.transform = `rotate(${a}deg)`; }
+function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
+
+function spin() {
+  if (spinning) return;
+  const pi = pickPrize();
+  if (pi < 0) { document.getElementById('heard').innerHTML = '<span class="ko">남은 상품이 없어요. 선생님 메뉴에서 수량이나 확률을 확인해 주세요.</span>'; Magic.sfx.bad(); return; }
+  spinning = true;
+  area.classList.add('spinning');
+  ['spinBtn', 'hub', 'mic'].forEach(id => { document.getElementById(id).disabled = true; });
+  // 당첨 상품이 있는 칸 중 하나를 골라 바늘(위쪽) 아래에 멈추게 함
+  const cand = SEGS.map((s, i) => (s === pi ? i : -1)).filter(i => i >= 0);
+  const seg = cand[Math.floor(Math.random() * cand.length)];
+  const jitter = (Math.random() - 0.5) * STEP * 0.7;
+  const want = (((-seg * STEP + jitter) % 360) + 360) % 360;
+  const base = angle + 360 * 6;
+  let target = base - (((base % 360) + 360) % 360) + want;
+  if (target < angle + 360 * 5) target += 360;
+  const from = angle, dur = 5200, t0 = performance.now();
+  let lastTick = Math.floor((from + STEP / 2) / STEP);
+  Magic.sfx.magic();
+  function frame(now) {
+    const t = Math.min(1, (now - t0) / dur);
+    const a = from + (target - from) * easeOut(t);
+    setAngle(a);
+    const tk = Math.floor((a + STEP / 2) / STEP);
+    if (tk !== lastTick) {
+      lastTick = tk;
+      Magic.sfx.tick();
+      pointer.classList.remove('tick'); void pointer.getBoundingClientRect(); pointer.classList.add('tick');
+    }
+    if (t < 1) requestAnimationFrame(frame);
+    else { angle = target; done(pi); }
+  }
+  requestAnimationFrame(frame);
+}
+
+function done(pi) {
+  const p = PRIZES[pi];
+  spinning = false;
+  area.classList.remove('spinning');
+  // 수량 줄이기 + 지급 기록
+  if (conf.stock[p.id] !== '' && conf.stock[p.id] !== null) conf.stock[p.id] = Math.max(0, +conf.stock[p.id] - 1);
+  saveConf();
+  Magic.inc('prize_' + p.id);
+  renderTable();
+  // 결과 화면
+  const box = document.getElementById('prizeImg');
+  if (p.loaded) { box.className = 'prize-img'; box.innerHTML = `<img src="${p.img}" alt="${p.en}">`; }
+  else { box.className = 'prize-img empty'; box.innerHTML = `<span style="font-size:2.4rem">🖼️</span><span>상품 이미지 자리</span><span class="path">${p.img}</span>`; }
+  document.getElementById('prizeName').textContent = p.en;
+  document.getElementById('prizeKo').textContent = p.ko;
+  document.getElementById('result').hidden = false;
+  Magic.sfx.ok(); Magic.confetti([p.colors[0], p.colors[1], '#f5d77a']);
+  Magic.speak(`Congratulations! You got ${p.say}!`);
+}
+
+document.getElementById('nextBtn').onclick = () => {
+  document.getElementById('result').hidden = true;
+  ['spinBtn', 'hub', 'mic'].forEach(id => { document.getElementById(id).disabled = !Magic.canListen && id === 'mic'; });
+  document.getElementById('heard').innerHTML = '<span class="ko">다음 친구 차례! 버튼을 누르거나 🎤로 말해 보세요.</span>';
+};
+document.getElementById('spinBtn').onclick = spin;
+document.getElementById('hub').onclick = spin;
+
+// ---------- 영어로 말해서 돌리기 ----------
+const mic = document.getElementById('mic');
+if (!Magic.canListen) mic.disabled = true;
+mic.onclick = async () => {
+  if (spinning) return;
+  const heard = document.getElementById('heard');
+  mic.classList.add('listening'); heard.textContent = 'Listening... 🎧';
+  try {
+    const said = await Magic.listen({ timeout: 6000 });
+    mic.classList.remove('listening');
+    heard.innerHTML = said.length ? `I heard: <b>${said[0]}</b>` : '<span class="ko">잘 안 들렸어요. “Spin the wheel, please!” 라고 크게 말해 보세요.</span>';
+    if (Magic.matchWord(said, ['spin', 'spinning', 'wheel', 'turn', 'roll'])) { Magic.sfx.ok(); spin(); }
+    else if (said.length) Magic.sfx.bad();
+  } catch (e) {
+    mic.classList.remove('listening');
+    heard.innerHTML = Magic.micErrorText(e).replace('✔ 통과로 진행해', '🎡 버튼을 눌러');
+  }
+};
+
+// 선생님 단축키: Space = 돌리기, Enter = 다음 학생
+document.addEventListener('keydown', e => {
+  if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); if (document.getElementById('result').hidden) spin(); }
+  else if (e.key === 'Enter' && !document.getElementById('result').hidden) { e.preventDefault(); document.getElementById('nextBtn').click(); }
+});
+
+// ---------- 선생님 메뉴 ----------
+function renderTable() {
+  const s = Magic.readStats(), ch = chances();
+  document.getElementById('ptbody').innerHTML = PRIZES.map((p, i) => `
+    <tr>
+      <td><b>${p.en}</b><br><span class="ko">${p.ko}</span></td>
+      <td><input type="number" min="0" step="1" id="w-${p.id}" value="${conf.weight[p.id]}" aria-label="${p.ko} 확률 비율"></td>
+      <td class="pct">${Math.round(ch[i] * 100)}%</td>
+      <td><input type="number" min="0" step="1" id="s-${p.id}" value="${conf.stock[p.id]}" placeholder="무제한" aria-label="${p.ko} 남은 수량"></td>
+      <td class="pct">${s['prize_' + p.id] || 0}</td>
+    </tr>`).join('');
+  PRIZES.forEach(p => {
+    document.getElementById('w-' + p.id).onchange = e => { conf.weight[p.id] = Math.max(0, +e.target.value || 0); saveConf(); renderTable(); };
+    document.getElementById('s-' + p.id).onchange = e => { conf.stock[p.id] = e.target.value === '' ? '' : Math.max(0, +e.target.value); saveConf(); renderTable(); };
+  });
+}
+let resetArmed = false;
+document.getElementById('resetCount').onclick = () => {
+  const msg = document.getElementById('resetMsg');
+  if (!resetArmed) { resetArmed = true; msg.textContent = '한 번 더 누르면 지급 현황이 지워져요.'; setTimeout(() => { resetArmed = false; msg.textContent = ''; }, 4000); return; }
+  resetArmed = false; msg.textContent = '지웠어요.';
+  try { const st = Magic.readStats(); PRIZES.forEach(p => { delete st['prize_' + p.id]; }); localStorage.setItem('hogwarts-booth-stats-v1', JSON.stringify(st)); } catch (e) {}
+  renderTable();
+};
+
+drawWheel();
+setAngle(0);
+renderTable();
+Magic.micNotice(document.getElementById('app'));
+</script>
+</body>
+</html>
