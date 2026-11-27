@@ -95,19 +95,21 @@
   <div class="heard" id="heard"><span class="ko">버튼을 누르거나, 🎤를 누르고 “Spin the wheel, please!” 라고 말해 보세요.</span></div>
 
   <details class="teacher-menu card">
-    <summary>👩‍🏫 선생님 메뉴 (당첨 확률 · 남은 수량 · 지급 현황)</summary>
+    <summary>👩‍🏫 선생님 메뉴 (남은 개수 · 당첨 확률 · 지급 현황)</summary>
     <table class="ptable">
-      <thead><tr><th>상품</th><th>확률 비율</th><th>당첨 확률</th><th>남은 수량</th><th>지급</th></tr></thead>
+      <thead><tr><th>상품</th><th>남은 개수</th><th>룰렛 칸 · 확률</th><th>지급</th></tr></thead>
       <tbody id="ptbody"></tbody>
+      <tfoot><tr><td><b>합계</b></td><td class="pct" id="totalLeft"></td><td></td><td class="pct" id="totalGiven"></td></tr></tfoot>
     </table>
     <div class="row" style="justify-content:flex-start;margin-top:12px">
-      <button class="btn-small" id="resetCount">🗑 지급 현황 초기화</button>
+      <button class="btn-small" id="resetCount">↺ 처음 개수로 되돌리기</button>
       <span class="ko" id="resetMsg"></span>
     </div>
     <p class="note">
-      · <b>확률 비율</b>: 숫자가 클수록 잘 나와요. 예) 드래곤 알 1, 물약 3, 젤리 6 → 10%·30%·60%<br>
-      · <b>남은 수량</b>: 비워 두면 무제한. 0이 되면 그 상품은 더 이상 나오지 않아요.<br>
-      · <b>상품 이미지</b>: <code>assets/prizes/</code> 폴더에 <code>dragon-egg.png</code>, <code>magic-potion.png</code>, <code>random-flavor-jelly.png</code> 이름으로 넣으면 룰렛과 당첨 화면에 자동으로 나와요.
+      · <b>남은 개수</b>만큼 룰렛 칸이 넓어지고, 그만큼 잘 나와요. 상품이 하나 나가면 1씩 줄고, 0이 되면 칸이 사라져요.<br>
+      · 행사 시작 전에 실제 개수를 적어 두세요. (이 기기에만 저장돼요)<br>
+      · <b>상품 이미지</b>: <code>assets/prizes/</code> 폴더에 아래 파일 이름으로 넣으면 룰렛과 당첨 화면에 자동으로 나와요.<br>
+      &nbsp;&nbsp;<code>dragon-egg-small.png</code> · <code>dragon-egg-medium.png</code> · <code>dragon-egg-large.png</code> · <code>magic-potion.png</code> · <code>random-flavor-jelly.png</code> · <code>invitation-card.png</code>
     </p>
   </details>
 </main>
@@ -128,38 +130,48 @@
 <script src="assets/common.js"></script>
 <script>
 // ---------- 상품 (이미지는 assets/prizes/ 폴더에 같은 이름으로 넣으면 자동 표시) ----------
+// count = 처음 개수. 남은 개수에 비례해 룰렛 칸 크기와 당첨 확률이 정해짐
 const PRIZES = [
-  { id: 'egg', en: 'Dragon Egg', lines: ['Dragon', 'Egg'], ko: '드래곤 알', say: 'a dragon egg',
-    img: 'assets/prizes/dragon-egg.png', colors: ['#ffd27a', '#e0661b', '#6e2405'] },
-  { id: 'potion', en: 'Magic Potion', lines: ['Magic', 'Potion'], ko: '마법 물약', say: 'a magic potion',
+  { id: 'egg-l', en: 'Large Dragon Egg', short: 'Large Egg', lines: ['Large', 'Dragon Egg'], ko: '드래곤 알 (대)', say: 'a large dragon egg', count: 8,
+    img: 'assets/prizes/dragon-egg-large.png', colors: ['#ffb36b', '#c2410c', '#5c1a02'] },
+  { id: 'potion', en: 'Magic Potion', short: 'Potion', lines: ['Magic', 'Potion'], ko: '마법 물약', say: 'a magic potion', count: 48,
     img: 'assets/prizes/magic-potion.png', colors: ['#d2b6ff', '#7a4ad8', '#2e1468'] },
-  { id: 'jelly', en: 'Random Flavor Jelly', lines: ['Random', 'Flavor Jelly'], ko: '복불복 젤리', say: 'random flavor jelly',
+  { id: 'egg-m', en: 'Medium Dragon Egg', short: 'Medium Egg', lines: ['Medium', 'Dragon Egg'], ko: '드래곤 알 (중)', say: 'a medium dragon egg', count: 8,
+    img: 'assets/prizes/dragon-egg-medium.png', colors: ['#ffd27a', '#e0661b', '#6e2405'] },
+  { id: 'card', en: 'Invitation Card', short: 'Card', lines: ['Invitation', 'Card'], ko: '초대장', say: 'an invitation card', count: 40,
+    img: 'assets/prizes/invitation-card.png', colors: ['#9cc4ff', '#2a62d4', '#10285e'] },
+  { id: 'egg-s', en: 'Small Dragon Egg', short: 'Small Egg', lines: ['Small', 'Dragon Egg'], ko: '드래곤 알 (소)', say: 'a small dragon egg', count: 8,
+    img: 'assets/prizes/dragon-egg-small.png', colors: ['#ffe7a3', '#f0a020', '#7a4a00'] },
+  { id: 'jelly', en: 'Random Flavor Jelly', short: 'Jelly', lines: ['Random', 'Flavor Jelly'], ko: '복불복 젤리', say: 'random flavor jelly', count: 5,
     img: 'assets/prizes/random-flavor-jelly.png', colors: ['#ffc2dc', '#e04b8f', '#76123f'] },
 ];
-const SEGS = [0, 1, 2, 0, 1, 2];          // 판 위의 칸 순서 (상품 번호). 칸 크기는 모두 같고 당첨은 확률 비율로 정함
-const STEP = 360 / SEGS.length;
 const R = 230;
 
-// ---------- 선생님 설정 (이 기기에 저장) ----------
-const KEY = 'hogwarts-roulette-v1';
-let conf = { weight: { egg: 1, potion: 1, jelly: 1 }, stock: { egg: '', potion: '', jelly: '' } };
-try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) conf = Object.assign(conf, saved); } catch (e) {}
-function saveConf() { try { localStorage.setItem(KEY, JSON.stringify(conf)); } catch (e) {} }
+// ---------- 남은 개수 (이 기기에 저장) ----------
+const KEY = 'hogwarts-roulette-v2';
+let left = {};
+PRIZES.forEach(p => { left[p.id] = p.count; });
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved && saved.left) Object.assign(left, saved.left); } catch (e) {}
+function saveConf() { try { localStorage.setItem(KEY, JSON.stringify({ left })); } catch (e) {} }
+function totalLeft() { return PRIZES.reduce((a, p) => a + Math.max(0, +left[p.id] || 0), 0); }
 
-function available(p) {
-  const st = conf.stock[p.id];
-  return (+conf.weight[p.id] || 0) > 0 && (st === '' || st === null || +st > 0);
+// 룰렛 칸: 남은 개수 비율대로 각도를 나눔 (위쪽 0°에서 시계 방향)
+let slices = [];
+function layout() {
+  const total = totalLeft();
+  slices = [];
+  let a = 0;
+  PRIZES.forEach((p, i) => {
+    const n = Math.max(0, +left[p.id] || 0);
+    if (!n || !total) return;
+    const span = 360 * n / total;
+    slices.push({ pi: i, start: a, end: a + span, span });
+    a += span;
+  });
 }
-function chances() {
-  const total = PRIZES.reduce((a, p) => a + (available(p) ? +conf.weight[p.id] : 0), 0);
-  return PRIZES.map(p => (total && available(p) ? +conf.weight[p.id] / total : 0));
-}
-function pickPrize() {
-  const ch = chances();
-  let r = Math.random(), acc = 0;
-  for (let i = 0; i < ch.length; i++) { acc += ch[i]; if (ch[i] > 0 && r < acc) return i; }
-  const last = ch.map((c, i) => (c > 0 ? i : -1)).filter(i => i >= 0).pop();
-  return last === undefined ? -1 : last;
+function sliceAt(deg) {
+  const d = ((deg % 360) + 360) % 360;
+  return slices.find(s => d >= s.start && d < s.end) || slices[slices.length - 1];
 }
 
 // ---------- 상품 이미지 미리 불러오기 (없으면 빈 자리) ----------
@@ -173,31 +185,36 @@ PRIZES.forEach(p => {
 
 // ---------- 룰렛 그리기 (SVG) ----------
 function polar(r, deg) { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; }
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 function drawWheel() {
+  layout();
   const defs = PRIZES.map(p => `
     <radialGradient id="seg-${p.id}" cx="0" cy="0" r="${R}" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="${p.colors[0]}"/><stop offset=".55" stop-color="${p.colors[1]}"/><stop offset="1" stop-color="${p.colors[2]}"/>
     </radialGradient>`).join('');
-  const segs = SEGS.map((pi, i) => {
-    const p = PRIZES[pi], a0 = i * STEP - STEP / 2, a1 = a0 + STEP;
-    const [x0, y0] = polar(R, a0), [x1, y1] = polar(R, a1);
-    const mid = i * STEP;
-    const label = p.lines.map((ln, k) =>
-      `<text class="seg-name" x="0" y="${-R * 0.73 + k * 26}" text-anchor="middle" font-size="${ln.length > 8 ? 19 : 23}" fill="#fffaf0" stroke="#0007" stroke-width="3" paint-order="stroke">${ln}</text>`).join('');
-    const pic = p.loaded
-      ? `<image href="${p.img}" x="-38" y="${-R * 0.5}" width="76" height="76" preserveAspectRatio="xMidYMid meet"/>`
-      : `<circle cx="0" cy="${-R * 0.5 + 38}" r="30" fill="#ffffff22" stroke="#ffffff66" stroke-width="2" stroke-dasharray="6 5"/>`;
-    return `<path d="M0 0 L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z" fill="url(#seg-${p.id})" stroke="#f5d77a" stroke-width="3"/>
-      <g transform="rotate(${mid})">${label}${pic}</g>`;
-  }).join('');
+  let body;
+  if (!slices.length) {
+    body = `<circle r="${R}" fill="#3a2508"/><text y="8" text-anchor="middle" class="seg-name" font-size="26" fill="#f5d77a">No prizes left</text>`;
+  } else if (slices.length === 1) {
+    const p = PRIZES[slices[0].pi];
+    body = `<circle r="${R}" fill="url(#seg-${p.id})"/>` + label(p, 0, 360);
+  } else {
+    body = slices.map(sl => {
+      const p = PRIZES[sl.pi];
+      const [x0, y0] = polar(R, sl.start), [x1, y1] = polar(R, sl.end);
+      const large = sl.span > 180 ? 1 : 0;
+      return `<path d="M0 0 L${x0} ${y0} A${R} ${R} 0 ${large} 1 ${x1} ${y1} Z" fill="url(#seg-${p.id})" stroke="#f5d77a" stroke-width="3"/>` +
+        label(p, (sl.start + sl.end) / 2, sl.span);
+    }).join('');
+  }
   document.getElementById('wheelSpin').innerHTML = `
-    <svg viewBox="-260 -260 520 520" role="img" aria-label="상품 룰렛: 드래곤 알, 마법 물약, 복불복 젤리">
+    <svg viewBox="-260 -260 520 520" role="img" aria-label="상품 룰렛: ${PRIZES.map(p => p.ko).join(', ')}">
       <defs>${defs}
         <linearGradient id="rimG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b5"/><stop offset=".35" stop-color="#b8862a"/><stop offset=".6" stop-color="#f5d77a"/><stop offset="1" stop-color="#6e4f22"/></linearGradient>
       </defs>
       <circle r="256" fill="url(#rimG)"/>
       <circle r="${R + 4}" fill="#3a2508"/>
-      ${segs}
+      ${body}
     </svg>`;
   // 바깥 전구는 돌지 않음
   const bulbs = Array.from({ length: 24 }, (_, i) => {
@@ -205,6 +222,27 @@ function drawWheel() {
     return `<circle class="bulb ${i % 2 ? 'b2' : ''}" cx="${x}" cy="${y}" r="6" fill="#fff6c2" stroke="#5a3d0c" stroke-width="1.5"/>`;
   }).join('');
   document.getElementById('wheelFixed').innerHTML = `<svg viewBox="-260 -260 520 520" aria-hidden="true">${bulbs}</svg>`;
+}
+// 칸 이름: 넓은 칸은 가로 두 줄 + 그림, 좁은 칸은 반지름 방향 한 줄, 아주 좁으면 생략
+function label(p, mid, span) {
+  const stroke = 'fill="#fffaf0" stroke="#0007" stroke-width="3" paint-order="stroke"';
+  if (span >= 48) {
+    const lines = p.lines.map((ln, k) =>
+      `<text class="seg-name" x="0" y="${-R * 0.75 + k * 25}" text-anchor="middle" font-size="${ln.length > 8 ? 18 : 22}" ${stroke}>${esc(ln)}</text>`).join('');
+    const pic = p.loaded
+      ? `<image href="${p.img}" x="-36" y="${-R * 0.55}" width="72" height="72" preserveAspectRatio="xMidYMid meet"/>`
+      : `<circle cx="0" cy="${-R * 0.55 + 34}" r="28" fill="#ffffff22" stroke="#ffffff66" stroke-width="2" stroke-dasharray="6 5"/>`;
+    return `<g transform="rotate(${mid})">${lines}${pic}</g>`;
+  }
+  // 가운데 단추(반지름 약 62)와 테두리 사이 길이 안에 들어가게 글자 크기를 정하고, 안 들어가면 짧은 이름
+  const L = R * 0.9 - 70;                                  // 글자를 놓을 수 있는 길이
+  const room = 2 * Math.PI * (R * 0.62) * span / 360;      // 글자 높이로 쓸 수 있는 칸 폭
+  const fit = t => Math.min(20, room * 0.62, L / (t.length * 0.68));
+  let name = p.en, fs = fit(name);
+  if (fs < 13) { name = p.short; fs = fit(name); }
+  if (fs < 8) return '';
+  return `<g transform="rotate(${mid}) translate(0 ${-(70 + L / 2 + 8)}) rotate(-90)">
+    <text class="seg-name" x="0" y="${fs * 0.35}" text-anchor="middle" font-size="${fs}" ${stroke}>${esc(name)}</text></g>`;
 }
 
 // ---------- 돌리기 ----------
@@ -217,30 +255,35 @@ function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
 
 function spin() {
   if (spinning) return;
-  const pi = pickPrize();
-  if (pi < 0) { document.getElementById('heard').innerHTML = '<span class="ko">남은 상품이 없어요. 선생님 메뉴에서 수량이나 확률을 확인해 주세요.</span>'; Magic.sfx.bad(); return; }
+  layout();
+  if (!slices.length) { document.getElementById('heard').innerHTML = '<span class="ko">남은 상품이 없어요. 선생님 메뉴에서 개수를 확인해 주세요.</span>'; Magic.sfx.bad(); return; }
   spinning = true;
   area.classList.add('spinning');
   ['spinBtn', 'hub', 'mic'].forEach(id => { document.getElementById(id).disabled = true; });
-  // 당첨 상품이 있는 칸 중 하나를 골라 바늘(위쪽) 아래에 멈추게 함
-  const cand = SEGS.map((s, i) => (s === pi ? i : -1)).filter(i => i >= 0);
-  const seg = cand[Math.floor(Math.random() * cand.length)];
-  const jitter = (Math.random() - 0.5) * STEP * 0.7;
-  const want = (((-seg * STEP + jitter) % 360) + 360) % 360;
+  // 판 위 아무 지점이나 똑같은 확률로 고름 → 넓은 칸(많이 남은 상품)일수록 잘 나옴
+  // 칸 경계에 너무 붙지 않게 칸 안쪽으로 살짝 당김
+  let spot = Math.random() * 360;
+  const sl = sliceAt(spot);
+  const pad = Math.min(2, sl.span * 0.2);
+  spot = Math.min(Math.max(spot, sl.start + pad), sl.end - pad);
+  const pi = sl.pi;
+  // 판이 θ만큼 돌면 판의 spot 지점이 바늘(위쪽)에 오려면 θ ≡ -spot
+  const want = (((-spot) % 360) + 360) % 360;
   const base = angle + 360 * 6;
   let target = base - (((base % 360) + 360) % 360) + want;
   if (target < angle + 360 * 5) target += 360;
   const from = angle, dur = 5200, t0 = performance.now();
-  let lastTick = Math.floor((from + STEP / 2) / STEP);
+  const tickStep = 15;   // 전구 간격마다 '틱'
+  let lastTick = Math.floor(from / tickStep);
   Magic.sfx.magic();
   function frame(now) {
     const t = Math.min(1, (now - t0) / dur);
     const a = from + (target - from) * easeOut(t);
     setAngle(a);
-    const tk = Math.floor((a + STEP / 2) / STEP);
+    const tk = Math.floor(a / tickStep);
     if (tk !== lastTick) {
       lastTick = tk;
-      Magic.sfx.tick();
+      if (t < 0.97) Magic.sfx.tick();
       pointer.classList.remove('tick'); void pointer.getBoundingClientRect(); pointer.classList.add('tick');
     }
     if (t < 1) requestAnimationFrame(frame);
@@ -253,8 +296,8 @@ function done(pi) {
   const p = PRIZES[pi];
   spinning = false;
   area.classList.remove('spinning');
-  // 수량 줄이기 + 지급 기록
-  if (conf.stock[p.id] !== '' && conf.stock[p.id] !== null) conf.stock[p.id] = Math.max(0, +conf.stock[p.id] - 1);
+  // 남은 개수 줄이기 + 지급 기록 (룰렛 칸은 '다음 학생'을 누를 때 새 개수로 다시 그림)
+  left[p.id] = Math.max(0, (+left[p.id] || 0) - 1);
   saveConf();
   Magic.inc('prize_' + p.id);
   renderTable();
@@ -271,6 +314,7 @@ function done(pi) {
 
 document.getElementById('nextBtn').onclick = () => {
   document.getElementById('result').hidden = true;
+  drawWheel();
   ['spinBtn', 'hub', 'mic'].forEach(id => { document.getElementById(id).disabled = !Magic.canListen && id === 'mic'; });
   document.getElementById('heard').innerHTML = '<span class="ko">다음 친구 차례! 버튼을 누르거나 🎤로 말해 보세요.</span>';
 };
@@ -305,27 +349,36 @@ document.addEventListener('keydown', e => {
 
 // ---------- 선생님 메뉴 ----------
 function renderTable() {
-  const s = Magic.readStats(), ch = chances();
-  document.getElementById('ptbody').innerHTML = PRIZES.map((p, i) => `
-    <tr>
-      <td><b>${p.en}</b><br><span class="ko">${p.ko}</span></td>
-      <td><input type="number" min="0" step="1" id="w-${p.id}" value="${conf.weight[p.id]}" aria-label="${p.ko} 확률 비율"></td>
-      <td class="pct">${Math.round(ch[i] * 100)}%</td>
-      <td><input type="number" min="0" step="1" id="s-${p.id}" value="${conf.stock[p.id]}" placeholder="무제한" aria-label="${p.ko} 남은 수량"></td>
-      <td class="pct">${s['prize_' + p.id] || 0}</td>
-    </tr>`).join('');
+  const st = Magic.readStats(), total = totalLeft();
+  let given = 0;
+  document.getElementById('ptbody').innerHTML = PRIZES.map(p => {
+    const n = Math.max(0, +left[p.id] || 0), g = st['prize_' + p.id] || 0;
+    given += g;
+    return `<tr>
+      <td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${p.colors[1]};margin-right:6px"></span><b>${p.en}</b><br><span class="ko">${p.ko}</span></td>
+      <td><input type="number" min="0" step="1" id="n-${p.id}" value="${n}" aria-label="${p.ko} 남은 개수"></td>
+      <td class="pct">${total ? Math.round(n / total * 1000) / 10 : 0}%</td>
+      <td class="pct">${g}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('totalLeft').textContent = total + '개';
+  document.getElementById('totalGiven').textContent = given;
   PRIZES.forEach(p => {
-    document.getElementById('w-' + p.id).onchange = e => { conf.weight[p.id] = Math.max(0, +e.target.value || 0); saveConf(); renderTable(); };
-    document.getElementById('s-' + p.id).onchange = e => { conf.stock[p.id] = e.target.value === '' ? '' : Math.max(0, +e.target.value); saveConf(); renderTable(); };
+    document.getElementById('n-' + p.id).onchange = e => {
+      left[p.id] = Math.max(0, Math.floor(+e.target.value || 0));
+      saveConf(); renderTable(); if (!spinning) drawWheel();
+    };
   });
 }
 let resetArmed = false;
 document.getElementById('resetCount').onclick = () => {
   const msg = document.getElementById('resetMsg');
-  if (!resetArmed) { resetArmed = true; msg.textContent = '한 번 더 누르면 지급 현황이 지워져요.'; setTimeout(() => { resetArmed = false; msg.textContent = ''; }, 4000); return; }
-  resetArmed = false; msg.textContent = '지웠어요.';
+  if (!resetArmed) { resetArmed = true; msg.textContent = '한 번 더 누르면 처음 개수로 돌아가고 지급 현황도 지워져요.'; setTimeout(() => { resetArmed = false; msg.textContent = ''; }, 4000); return; }
+  resetArmed = false; msg.textContent = '처음 개수로 되돌렸어요.';
+  PRIZES.forEach(p => { left[p.id] = p.count; });
+  saveConf();
   try { const st = Magic.readStats(); PRIZES.forEach(p => { delete st['prize_' + p.id]; }); localStorage.setItem('hogwarts-booth-stats-v1', JSON.stringify(st)); } catch (e) {}
-  renderTable();
+  renderTable(); drawWheel();
 };
 
 drawWheel();
