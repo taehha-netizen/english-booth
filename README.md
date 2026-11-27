@@ -8,11 +8,11 @@
 
 | 단계 | 앱 | 하는 일 |
 |---|---|---|
-| 2 | 🎩 `sorting.html` Sorting Ceremony | 영어 질문 4개 → 모자가 기숙사 추천 → 학생이 최종 선택(Your Choice) |
-| 3 | 🪄 `spell.html` Spell Challenge | 그림 보고 영어 단어 말하기 (음성 인식, Beginner/Advanced) |
-| 4 | 🗝️ `forbidden.html` Forbidden Room | 단서 듣고 물건 찾기 ("Don't touch the ...!") → 위치를 문장으로 말하기 |
-| 5 | 🥤 `final.html` Final Spell | 컵스택 영어 지시문 보여주기·읽어주기 (원어민 부재 시 대체) |
-| 6 | 🎡 `roulette.html` Magic Prize Wheel | 상품 룰렛 (드래곤 알 Common·Rare·Legendary · 마법 물약 · 복불복 젤리 · 초대장). 남은 개수만큼 칸이 넓어지고 당첨되면 1씩 줄어듦 |
+| 1 | 🎩 `sorting.html` Sorting Ceremony | 영어 질문 4개 → 모자가 기숙사 추천 → 학생이 최종 선택(Your Choice) |
+| 2 | 🪄 `spell.html` Spell Challenge | 그림 보고 영어 단어 말하기 (음성 인식, Beginner/Advanced) |
+| 3 | 🗝️ `forbidden.html` Forbidden Room | 단서 듣고 물건 찾기 ("Don't touch the ...!") → 위치를 문장으로 말하기 |
+| 4 | 🥤 `final.html` Final Spell | 컵스택 영어 지시문 보여주기·읽어주기 (원어민 부재 시 대체) |
+| 5 | 🎡 `roulette.html` Magic Prize Wheel | 상품 룰렛 (드래곤 알 Common·Rare·Legendary · 마법 물약 · 복불복 젤리 · 초대장). 남은 개수만큼 칸이 넓어지고 당첨되면 1씩 줄어듦 |
 
 첫 화면 `index.html`의 **선생님 메뉴**에서 참여 현황(기숙사별 인원 등), 읽어주기 속도, 소리·마이크 점검을 할 수 있습니다.
 
