@@ -32,3 +32,11 @@
 ```bash
 python3 -m http.server 8000   # → http://localhost:8000
 ```
+
+### 점검 스크립트 (`tests/`)
+```bash
+npm install --prefix tests acorn@8.11.3 --no-save
+node tests/check-syntax.js                 # 오래된 브라우저(스탠바이미, 크롬 79) 문법 검사
+python3 -m http.server 8765 &
+NODE_PATH=$(npm root -g) node tests/iphone-tap-test.js   # 아이폰 탭 → 읽어주기 시작 시간
+```

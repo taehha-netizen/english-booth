@@ -6,8 +6,9 @@
 
   // ---------- 영어 읽어주기 (TTS) ----------
   let enVoice = null;
+  let ctx = null;   // 효과음용 오디오 장치 (아이폰 잠금 해제에서도 사용)
   function pickVoice() {
-    const voices = speechSynthesis.getVoices();
+    const voices = speechSynthesis.getVoices() || [];
     enVoice =
       voices.find(v => /en-US/i.test(v.lang) && /Google|Samantha|Jenny|Aria/i.test(v.name)) ||
       voices.find(v => /en-US/i.test(v.lang)) ||
@@ -18,10 +19,43 @@
     speechSynthesis.onvoiceschanged = pickVoice;
   }
 
+  const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // 아이패드(데스크톱 모드) 포함
+
+  // 아이폰·아이패드 사파리는 첫 터치 안에서 한 번 소리를 내야 이후 소리가 나옴 → 첫 터치 때 조용히 잠금 해제
+  // (아이폰은 손가락을 뗄 때(touchend)·클릭 때만 소리를 허용하므로 그 순간에만 실행)
+  let audioReady = false, speechReady = false, unlockUtter = null;
+  function unlockAudio() {
+    if (!audioReady) {
+      try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+        src.buffer = b; src.connect(ctx.destination); src.start(0);
+        if (ctx.state === 'suspended') ctx.resume().then(() => { audioReady = ctx.state === 'running'; }, () => {});
+        else audioReady = ctx.state === 'running';
+      } catch (e) {}
+    }
+    if (canSpeak && !speechReady) {
+      speechReady = true;
+      try {
+        if (!enVoice) pickVoice();
+        unlockUtter = new SpeechSynthesisUtterance(' ');
+        unlockUtter.volume = 0;
+        speechSynthesis.speak(unlockUtter);
+      } catch (e) {}
+    }
+  }
+  ['touchend', 'click', 'keydown'].forEach(ev =>
+    document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+  // 아이폰 무음 모드에서도 효과음이 들리게 (사파리 17 이상)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+
+  let lastUtter = null;
   function speak(text, opts = {}) {
     return new Promise(resolve => {
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return resolve();
-      try { speechSynthesis.cancel(); } catch (e) {}
+      if (!canSpeak) return resolve();
+      if (!enVoice) { try { pickVoice(); } catch (e) {} }
       const u = new SpeechSynthesisUtterance(text);
       u.lang = opts.lang || 'en-US';
       u.rate = opts.rate || Magic.settings.rate;
@@ -30,7 +64,22 @@
       // 일부 기기는 읽기가 끝나도 onend가 오지 않아 화면이 멈출 수 있으므로 안전 타이머를 둠
       const guard = setTimeout(resolve, 1500 + text.length * 110 / u.rate);
       u.onend = u.onerror = () => { clearTimeout(guard); resolve(); };
-      try { speechSynthesis.speak(u); } catch (e) { clearTimeout(guard); resolve(); }
+      const go = () => {
+        try {
+          if (speechSynthesis.paused) speechSynthesis.resume();   // 아이폰에서 가끔 '일시정지'에 걸려 멈춤
+          lastUtter = u;
+          speechSynthesis.speak(u);
+        } catch (e) { clearTimeout(guard); resolve(); }
+      };
+      // 다른 문장을 읽는 중일 때만 끊음. 사파리는 끊자마자 바로 읽게 하면 새 문장이 씹히므로 아주 잠깐 쉬고 읽음
+      let busy = false;
+      try { busy = (speechSynthesis.speaking || speechSynthesis.pending) && lastUtter !== null && lastUtter !== unlockUtter; } catch (e) {}
+      if (busy) {
+        try { speechSynthesis.cancel(); } catch (e) {}
+        if (isIOS) setTimeout(go, 80); else go();
+      } else {
+        go();
+      }
     });
   }
 
@@ -40,7 +89,7 @@
     return new Promise((resolve, reject) => {
       if (!SR) return reject(new Error('unsupported'));
       if (current) try { current.abort(); } catch (e) {}
-      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      if (canSpeak) { try { speechSynthesis.cancel(); } catch (e) {} }
       const rec = new SR();
       current = rec;
       rec.lang = opts.lang || 'en-US';
@@ -140,10 +189,10 @@
   function pop(el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
 
   // 효과음 (파일 없이 소리 합성)
-  let ctx = null;
   function tone(freqs, dur = 0.12, type = 'sine') {
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();   // 아이폰은 멈춤 상태로 시작함
       freqs.forEach((f, i) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = type; o.frequency.value = f;

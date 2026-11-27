@@ -63,7 +63,7 @@ button, .btn {
   padding: 12px 20px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   transition: transform .08s, background .2s, border-color .2s, box-shadow .2s;
 }
-button:hover, .btn:hover { border-color: var(--gold); }
+@media (hover: hover) { button:hover, .btn:hover { border-color: var(--gold); } }
 button:active, .btn:active { transform: scale(.96); }
 button:disabled { opacity: .45; cursor: default; }
 .btn-small { padding: 6px 12px; font-size: .85rem; border-radius: 10px; }
@@ -377,3 +377,6 @@ button, .btn { background: linear-gradient(180deg, #4a2c12, #2a170a); }
   .letter > * + * { margin-left: 18px; }
   .q-head > * + * { margin-left: 18px; }
 }
+
+/* 휴대폰 탭 반응 즉시: 두 번 탭 확대 대기 없앰 */
+button, a, .opt, .spot, .house-btn, .letter, label { touch-action: manipulation; }
