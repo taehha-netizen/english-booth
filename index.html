@@ -36,6 +36,7 @@
   .letter:active { transform: scale(.98); }
   .letter .medal { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 3.2rem; flex: none;
     background: radial-gradient(circle at 35% 30%, #3a2a5a, #161030); border: 4px solid var(--gold-2); box-shadow: inset 0 0 0 3px #0005, 0 6px 12px #0007; }
+  .letter .medal .hat-icon { height: 76px; width: auto; max-width: none; display: block; margin-top: -4%; filter: drop-shadow(0 0 5px #ffe2a8aa) drop-shadow(0 3px 3px #0008); }
   .letter .medal .cup-icon { width: 70%; height: auto; display: block; filter: drop-shadow(0 2px 2px #0006); }
   .letter .n { font: 800 .75rem "Cinzel", Georgia, serif; color: var(--ink-soft); letter-spacing: .08em; }
   .letter .t { display: block; font: 800 1.6rem "Cinzel", Georgia, serif; margin: 2px 0 4px; }
@@ -72,7 +73,7 @@
 
   <section class="apps">
     <a class="letter" href="sorting.html">
-      <span class="medal">🎩</span>
+      <span class="medal"><img class="hat-icon" src="assets/sorting-hat.webp" alt=""></span>
       <span>
         <span class="n">STEP 1 · 태블릿/스탠바이미</span>
         <span class="t">Sorting Ceremony</span>
