@@ -4,4 +4,4 @@
 - dragon-egg-large.webp   : Legendary Dragon Egg (대)
 - magic-potion.webp
 - invitation-card.webp
-- random-flavor-jelly.png : (아직 없음) 넣으면 자동 표시
+- random-flavor-jelly.webp : Strange-Flavored Jelly Beans (복불복 젤리)

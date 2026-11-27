@@ -109,7 +109,7 @@
       · <b>남은 개수</b>만큼 룰렛 칸이 넓어지고, 그만큼 잘 나와요. 상품이 하나 나가면 1씩 줄고, 0이 되면 칸이 사라져요.<br>
       · 행사 시작 전에 실제 개수를 적어 두세요. (이 기기에만 저장돼요)<br>
       · <b>상품 이미지</b>: <code>assets/prizes/</code> 폴더에 아래 파일 이름으로 넣으면 룰렛과 당첨 화면에 자동으로 나와요.<br>
-      &nbsp;&nbsp;<code>dragon-egg-small.png</code> · <code>dragon-egg-medium.png</code> · <code>dragon-egg-large.png</code> · <code>magic-potion.png</code> · <code>random-flavor-jelly.png</code> · <code>invitation-card.png</code>
+      &nbsp;&nbsp;<code>dragon-egg-small.webp</code> · <code>dragon-egg-medium.webp</code> · <code>dragon-egg-large.webp</code> · <code>magic-potion.webp</code> · <code>random-flavor-jelly.webp</code> · <code>invitation-card.webp</code>
     </p>
   </details>
 </main>
@@ -142,8 +142,8 @@ const PRIZES = [
     img: 'assets/prizes/invitation-card.webp', colors: ['#9cc4ff', '#2a62d4', '#10285e'] },
   { id: 'egg-s', en: 'Common Dragon Egg', short: 'Common Egg', lines: ['Common', 'Dragon Egg'], ko: '드래곤 알 (소)', say: 'a common dragon egg', count: 8,
     img: 'assets/prizes/dragon-egg-small.webp', colors: ['#ffe7a3', '#f0a020', '#7a4a00'] },
-  { id: 'jelly', en: 'Random Flavor Jelly', short: 'Jelly', lines: ['Random', 'Flavor Jelly'], ko: '복불복 젤리', say: 'random flavor jelly', count: 5,
-    img: 'assets/prizes/random-flavor-jelly.png', colors: ['#ffc2dc', '#e04b8f', '#76123f'] },
+  { id: 'jelly', en: 'Strange-Flavored Jelly Beans', short: 'Jelly Beans', lines: ['Strange-Flavored', 'Jelly Beans'], ko: '복불복 젤리', say: 'strange-flavored jelly beans', count: 5,
+    img: 'assets/prizes/random-flavor-jelly.webp', colors: ['#ffc2dc', '#e04b8f', '#76123f'] },
 ];
 const R = 230;
 
@@ -308,7 +308,9 @@ function done(pi) {
   const box = document.getElementById('prizeImg');
   if (p.loaded) { box.className = 'prize-img'; box.innerHTML = `<img src="${p.img}" alt="${p.en}">`; }
   else { box.className = 'prize-img empty'; box.innerHTML = `<span style="font-size:2.4rem">🖼️</span><span>상품 이미지 자리</span><span class="path">${p.img}</span>`; }
-  document.getElementById('prizeName').textContent = p.en;
+  const nameEl = document.getElementById('prizeName');
+  nameEl.textContent = p.en;
+  nameEl.style.fontSize = p.en.length > 20 ? '1.9rem' : '';   // 긴 이름은 두 줄에 들어가게 조금 작게
   document.getElementById('prizeKo').textContent = p.ko;
   document.getElementById('result').hidden = false;
   Magic.sfx.ok(); Magic.confetti([p.colors[0], p.colors[1], '#f5d77a']);

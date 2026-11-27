@@ -27,7 +27,7 @@
 3. 마이크가 안 될 때는 선생님이 **✔ 통과** 버튼으로 진행
 
 ### 상품 이미지 넣기
-`assets/prizes/` 폴더에 `dragon-egg-small.webp`(Common), `dragon-egg-medium.webp`(Rare), `dragon-egg-large.webp`(Legendary), `magic-potion.webp`, `invitation-card.webp`, `random-flavor-jelly.png` 이름으로 넣으면 룰렛과 당첨 화면에 자동으로 나옵니다. (png 대신 jpg를 쓰려면 `roulette.html` 위쪽 `PRIZES`의 `img` 경로만 바꾸세요.)
+`assets/prizes/` 폴더에 `dragon-egg-small.webp`(Common), `dragon-egg-medium.webp`(Rare), `dragon-egg-large.webp`(Legendary), `magic-potion.webp`, `invitation-card.webp`, `random-flavor-jelly.webp`(Strange-Flavored Jelly Beans) 이름으로 넣으면 룰렛과 당첨 화면에 자동으로 나옵니다. (png 대신 jpg를 쓰려면 `roulette.html` 위쪽 `PRIZES`의 `img` 경로만 바꾸세요.)
 
 ### 단어·질문 바꾸기
 각 HTML 파일 위쪽의 목록(`WORDS`, `QUESTIONS`, `SPOTS`, `ITEMS`, `SETS`)만 고치면 됩니다.
