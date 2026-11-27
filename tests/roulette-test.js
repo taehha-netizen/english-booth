@@ -49,7 +49,7 @@ const ok = (name, cond, note) => rows.push([cond ? 'PASS' : 'FAIL', name, note |
   await p.click('#spinBtn'); await p.waitForSelector('#result:not([hidden])', { timeout: 9000 });
   const shown = await p.textContent('#prizeName'); await p.click('#nextBtn');
   const after = await p.evaluate(() => ({ n: slices.length, txt: document.getElementById('wheelSpin').textContent }));
-  ok('남은 상품 1개뿐이면 그 상품이 나옴', one === 1 && shown === 'Large Dragon Egg', shown);
+  ok('남은 상품 1개뿐이면 그 상품이 나옴', one === 1 && shown === 'Legendary Dragon Egg', shown);
   ok('모두 0개 → 칸 없음 + "No prizes left"', after.n === 0 && after.txt.includes('No prizes left'));
   await p.click('#spinBtn'); await p.waitForTimeout(300);
   ok('모두 0개면 돌아가지 않고 안내', (await p.textContent('#heard')).includes('남은 상품이 없어요'));

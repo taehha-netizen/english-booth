@@ -1,7 +1,7 @@
-상품 이미지를 이 폴더에 넣으세요 (png):
-dragon-egg-small.png
-dragon-egg-medium.png
-dragon-egg-large.png
-magic-potion.png
-random-flavor-jelly.png
-invitation-card.png
+상품 이미지 (룰렛에 자동 표시)
+- dragon-egg-small.webp   : Common Dragon Egg (소)
+- dragon-egg-medium.webp  : Rare Dragon Egg (중)
+- dragon-egg-large.webp   : Legendary Dragon Egg (대)
+- magic-potion.webp
+- invitation-card.webp
+- random-flavor-jelly.png : (아직 없음) 넣으면 자동 표시

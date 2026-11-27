@@ -132,16 +132,16 @@
 // ---------- 상품 (이미지는 assets/prizes/ 폴더에 같은 이름으로 넣으면 자동 표시) ----------
 // count = 처음 개수. 남은 개수에 비례해 룰렛 칸 크기와 당첨 확률이 정해짐
 const PRIZES = [
-  { id: 'egg-l', en: 'Large Dragon Egg', short: 'Large Egg', lines: ['Large', 'Dragon Egg'], ko: '드래곤 알 (대)', say: 'a large dragon egg', count: 8,
-    img: 'assets/prizes/dragon-egg-large.png', colors: ['#ffb36b', '#c2410c', '#5c1a02'] },
+  { id: 'egg-l', en: 'Legendary Dragon Egg', short: 'Legendary', lines: ['Legendary', 'Dragon Egg'], ko: '전설의 드래곤 알 (대)', say: 'a legendary dragon egg', count: 8,
+    img: 'assets/prizes/dragon-egg-large.webp', colors: ['#ffb36b', '#c2410c', '#5c1a02'] },
   { id: 'potion', en: 'Magic Potion', short: 'Potion', lines: ['Magic', 'Potion'], ko: '마법 물약', say: 'a magic potion', count: 48,
-    img: 'assets/prizes/magic-potion.png', colors: ['#d2b6ff', '#7a4ad8', '#2e1468'] },
-  { id: 'egg-m', en: 'Medium Dragon Egg', short: 'Medium Egg', lines: ['Medium', 'Dragon Egg'], ko: '드래곤 알 (중)', say: 'a medium dragon egg', count: 8,
-    img: 'assets/prizes/dragon-egg-medium.png', colors: ['#ffd27a', '#e0661b', '#6e2405'] },
+    img: 'assets/prizes/magic-potion.webp', colors: ['#d2b6ff', '#7a4ad8', '#2e1468'] },
+  { id: 'egg-m', en: 'Rare Dragon Egg', short: 'Rare Egg', lines: ['Rare', 'Dragon Egg'], ko: '희귀한 드래곤 알 (중)', say: 'a rare dragon egg', count: 8,
+    img: 'assets/prizes/dragon-egg-medium.webp', colors: ['#ffd27a', '#e0661b', '#6e2405'] },
   { id: 'card', en: 'Invitation Card', short: 'Card', lines: ['Invitation', 'Card'], ko: '초대장', say: 'an invitation card', count: 40,
-    img: 'assets/prizes/invitation-card.png', colors: ['#9cc4ff', '#2a62d4', '#10285e'] },
-  { id: 'egg-s', en: 'Small Dragon Egg', short: 'Small Egg', lines: ['Small', 'Dragon Egg'], ko: '드래곤 알 (소)', say: 'a small dragon egg', count: 8,
-    img: 'assets/prizes/dragon-egg-small.png', colors: ['#ffe7a3', '#f0a020', '#7a4a00'] },
+    img: 'assets/prizes/invitation-card.webp', colors: ['#9cc4ff', '#2a62d4', '#10285e'] },
+  { id: 'egg-s', en: 'Common Dragon Egg', short: 'Common Egg', lines: ['Common', 'Dragon Egg'], ko: '드래곤 알 (소)', say: 'a common dragon egg', count: 8,
+    img: 'assets/prizes/dragon-egg-small.webp', colors: ['#ffe7a3', '#f0a020', '#7a4a00'] },
   { id: 'jelly', en: 'Random Flavor Jelly', short: 'Jelly', lines: ['Random', 'Flavor Jelly'], ko: '복불복 젤리', say: 'random flavor jelly', count: 5,
     img: 'assets/prizes/random-flavor-jelly.png', colors: ['#ffc2dc', '#e04b8f', '#76123f'] },
 ];
@@ -229,8 +229,11 @@ function label(p, mid, span) {
   if (span >= 48) {
     const lines = p.lines.map((ln, k) =>
       `<text class="seg-name" x="0" y="${-R * 0.75 + k * 25}" text-anchor="middle" font-size="${ln.length > 8 ? 18 : 22}" ${stroke}>${esc(ln)}</text>`).join('');
+    const cy = -R * 0.55 + 36;
     const pic = p.loaded
-      ? `<image href="${p.img}" x="-36" y="${-R * 0.55}" width="72" height="72" preserveAspectRatio="xMidYMid meet"/>`
+      ? `<clipPath id="clip-${p.id}"><circle cx="0" cy="${cy}" r="34"/></clipPath>
+         <circle cx="0" cy="${cy}" r="37" fill="#fffaf0" stroke="#f5d77a" stroke-width="3"/>
+         <image href="${p.img}" x="-34" y="${cy - 34}" width="68" height="68" preserveAspectRatio="xMidYMid meet" clip-path="url(#clip-${p.id})"/>`
       : `<circle cx="0" cy="${-R * 0.55 + 34}" r="28" fill="#ffffff22" stroke="#ffffff66" stroke-width="2" stroke-dasharray="6 5"/>`;
     return `<g transform="rotate(${mid})">${lines}${pic}</g>`;
   }
